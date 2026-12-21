@@ -1,0 +1,45 @@
+{
+  "id": "PC-005807",
+  "no": 5807,
+  "title": "Theoretical prediction of the fluid kinetic-energy decay exponent after strong cosmological phase transitions",
+  "summary": "How fast does fluid kinetic energy decay after strong first-order cosmological phase transitions, depending on released energy and bubble-wall speed?",
+  "statement": "In simulations of thermal first-order cosmological phase transitions with a bag equation of state, define K as the volume-averaged relativistic fluid kinetic energy density divided by the total energy density. Once the simulation volume has converted to the low-temperature phase at t₀, simulations fit K(t) with K₀[1+(t−t₀)/Δt₀]⁻ᵇ, where K₀=K(t₀), Δt₀ is a fitted positive time offset and b is an effective decay exponent. For specified nucleation and fluid initial conditions, derive a model for the post-conversion kinetic-energy decay and predict how the finite-time fitted b depends on the released vacuum energy relative to the background radiation energy and on the bubble-wall speed. Test the predicted decay during the nonlinear sourcing stage for both deflagrations and detonations, including when the flow reaches a self-similar acoustic regime.",
+  "field": "cosmology",
+  "sub": "inflation-and-the-early-universe",
+  "also": [
+    "fluid_dynamics",
+    "high_energy"
+  ],
+  "tags": [
+    "first-order phase transitions",
+    "relativistic hydrodynamics",
+    "kinetic energy decay",
+    "acoustic turbulence",
+    "vorticity",
+    "stochastic gravitational-wave background"
+  ],
+  "type": "computational_prediction",
+  "status": "open",
+  "recently_solved": false,
+  "year": 2024,
+  "evidence": "E3",
+  "tier": "open_problem",
+  "checked": "2026-12-01",
+  "sources": [
+    {
+      "title": "Gravitational waves from first-order phase transitions: from weak to strong",
+      "venue": "JHEP 07, 217",
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2409.03651",
+      "role": "posed"
+    },
+    {
+      "title": "Gravitational waves from strong first order phase transitions",
+      "venue": "Phys. Rev. D 112 (2025) 12, 123546",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2505.17824",
+      "role": "restated as open"
+    }
+  ],
+  "verification": "expert"
+}

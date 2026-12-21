@@ -1,0 +1,36 @@
+[PASS] manifest: 8 HPC shards raw=5907398B gz=2068278B + followup3d + hydro1d + src verified
+[PASS] symbolic_theorems: Theorems 1.2, 2.1, 2.2, 3.1, 3.2, 3.4 exact identities verified
+[PASS] arb_outward_rounding: 16 interval bounds verified against proof.md
+[PASS] nonexistence_certificates: Peano kernel & global escape verified (fixed-K0 & free-K0)
+[PASS] tab_kappas_2409: 18/18 rows verified (<=0.33% on kappa_xi) + (0.05,0.76) 10x typo confirmed
+[PASS] hpc_shards: 8/8 audited & cross-checked against proof.md
+  s0: b_cln=0.0736 b_dyn=0.0924 var4=0.892 effR=0.1009 effxi=0.3033 K0/Kxi=0.9741
+  s1: b_cln=0.1349 b_dyn=0.0724 var4=0.903 effR=0.0778 effxi=0.3020 K0/Kxi=0.5632
+  s2: b_cln=0.1242 b_dyn=0.4192 var4=0.921 effR=0.1086 effxi=0.3058 K0/Kxi=0.9779
+  s3: b_cln=0.3299 b_dyn=0.3421 var4=0.917 effR=0.0795 effxi=0.2969 K0/Kxi=0.5321
+  s4: b_cln=0.3889 b_dyn=0.7850 var4=0.963 effR=0.1109 effxi=0.2900 K0/Kxi=0.9944
+  s5: b_cln=0.5590 b_dyn=0.5938 var4=0.891 effR=0.0838 effxi=0.2933 K0/Kxi=0.4206
+  s6: b_cln=0.7187 b_dyn=1.1358 var4=0.974 effR=0.1116 effxi=0.2755 K0/Kxi=1.0332
+  s7: b_cln=0.7364 b_dyn=0.8011 var4=0.858 effR=0.0842 effxi=0.2658 K0/Kxi=0.4383
+[PASS] hydro1d: 13/13 zero-momentum-frame relativistic shock cases verified
+[PASS] followup3d: 16/16 instrumented 3D runs verified (clip=0, negS=0, entropy bound holds)
+[PASS] hygiene_and_privacy: 21 entries scanned (incl. decompressed .json.gz & verify.py)
+[PASS] tamper_tests: 17/17 non-tautological mutations rejected
+  - shard_energy_drift: rejected=True
+  - shard_bubble_mismatch: rejected=True
+  - shard_dup_count: rejected=True
+  - proof_table_value: rejected=True
+  - arb_upper_bound: rejected=True
+  - entropy_bound_violation: rejected=True
+  - followup3d_entropy_drop: rejected=True
+  - followup3d_clip_nonzero: rejected=True
+  - hydro1d_C_shift: rejected=True
+  - tab_kappas_erratum_check: rejected=True
+  - nonexistence_on_concave_pl: rejected=True
+  - nonexistence_freeK0_on_concave_pl: rejected=True
+  - privacy_injection: rejected=True
+  - hygiene_trailing_ws: rejected=True
+  - manifest_sha256: rejected=True
+  - decompressed_crlf: rejected=True
+  - privacy_email_injection: rejected=True
+ALL CHECKS PASSED
