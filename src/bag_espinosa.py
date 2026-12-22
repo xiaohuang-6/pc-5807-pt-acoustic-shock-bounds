@@ -120,6 +120,7 @@ def solve_bubble(alpha_n, vw, max_step=0.0005):
         xi_all, v_all, w_all = solve_rarefaction(vw, vb0, w_b, max_step=max_step)
         xi_sh = vw
         alpha_plus = alpha_n
+        segments = [(xi_all, v_all, w_all)]
     else:
         mode = "hybrid" if vw > CS else "deflagration"
         vm = CS if vw > CS else vw
@@ -165,22 +166,37 @@ def solve_bubble(alpha_n, vw, max_step=0.0005):
         if mode == "hybrid":
             w_b = w_plus * w_ratio(vp, CS)
             xi_r, v_r, w_r = solve_rarefaction(vw, mu(vw, CS), w_b, max_step=max_step)
-            xi_all = np.concatenate([xi_r, sol_a.t])
-            v_all = np.concatenate([v_r, sol_a.y[0]])
-            w_all = np.concatenate([w_r, w_plus * np.exp(sol_a.y[1])])
+            # Integrate rarefaction ([cs, vw]) and deflagration ([vw, xi_sh]) separately
+            # so duplicate xi = vw points can never be swapped across the wall discontinuity.
+            segments = [
+                (xi_r, v_r, w_r),
+                (sol_a.t, sol_a.y[0], w_plus * np.exp(sol_a.y[1])),
+            ]
         else:
-            xi_all = sol_a.t
-            v_all = sol_a.y[0]
-            w_all = w_plus * np.exp(sol_a.y[1])
+            segments = [(sol_a.t, sol_a.y[0], w_plus * np.exp(sol_a.y[1]))]
 
-    order = np.argsort(xi_all)
-    xi_s, v_s, w_s = xi_all[order], v_all[order], w_all[order]
-    integ = xi_s ** 2 * w_s * (v_s ** 2 / (1.0 - v_s ** 2))
-    kappa = float((4.0 / (alpha_n * vw ** 3)) * np.trapezoid(integ, xi_s))
+    integ_total = 0.0
+    xi_parts = []
+    cum_parts = []
+    cum_offset = 0.0
+    for xi_seg, v_seg, w_seg in segments:
+        order = np.argsort(xi_seg, kind="mergesort")
+        xi_s, v_s, w_s = xi_seg[order], v_seg[order], w_seg[order]
+        integ_s = xi_s ** 2 * w_s * (v_s ** 2 / (1.0 - v_s ** 2))
+        integ_total += float(np.trapezoid(integ_s, xi_s))
+        seg_cum = np.concatenate([[0.0], np.cumsum(0.5 * (integ_s[:-1] + integ_s[1:]) * np.diff(xi_s))])
+        if xi_parts and xi_s[0] == xi_parts[-1][-1]:
+            xi_parts.append(xi_s[1:])
+            cum_parts.append(cum_offset + seg_cum[1:])
+        else:
+            xi_parts.append(xi_s)
+            cum_parts.append(cum_offset + seg_cum)
+        cum_offset += float(seg_cum[-1])
+    kappa = (4.0 / (alpha_n * vw ** 3)) * integ_total
     k_xi = kappa * alpha_n / (1.0 + alpha_n)
-    cum = np.concatenate([[0.0], np.cumsum(0.5 * (integ[:-1] + integ[1:]) * np.diff(xi_s))])
-    cum /= cum[-1]
-    dsh = float((np.interp(0.95, cum, xi_s) - np.interp(0.05, cum, xi_s)) / vw)
+    xi_joined = np.concatenate(xi_parts)
+    cum = np.concatenate(cum_parts) / cum_offset
+    dsh = float((np.interp(0.95, cum, xi_joined) - np.interp(0.05, cum, xi_joined)) / vw)
     return {
         "mode": mode,
         "v_cj": vcj,

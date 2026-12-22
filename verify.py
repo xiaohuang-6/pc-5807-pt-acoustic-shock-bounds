@@ -75,7 +75,7 @@ EXPECTED_PLAIN_SHA = {
     "src/solve.cpp": "632c9f72a5ac9ec6641d0b401dfb6a1af5a9d70b69c0e2780b85adde7e9a63e6",
     "src/solve_diag.cpp": "d83b1f7ae62d8598d3c4f16b463db45f972a914a0d0768bba31355d056edf2a4",
     "src/hydro1d_zmf.cpp": "d75ef85d1c40d639ce10cfa785ebb1405a55d89c0f93e245159a9d7c70032567",
-    "src/bag_espinosa.py": "635b7f5e968ca046a4b036dcf7bc006f0ac615f42e7aef73d58b0d5d56718c4a",
+    "src/bag_espinosa.py": "89068721a5c3363eaca721f8ded213da364214653eb463c445bd6549b7c2fe0e",
 }
 
 TAB_KAPPAS_2409 = [
@@ -178,10 +178,32 @@ def verify_symbolic_theorems():
     exp_ln = sp.sqrt(3) * dv**3 / 9 + sp.sqrt(3) * dv**5 / 18
     if sp.simplify(ser_ln - exp_ln) != 0:
         raise ValueError(f"ln(s_flux_ratio) series mismatch: {ser_ln}")
+    # Verify equivalence of shock-frame, upstream-fluid rest-frame, and ratio forms (using T1*s1 = w1)
+    s1, s2 = sp.symbols("s1 s2", positive=True)
+    T1 = sp.symbols("T1", positive=True)
+    w1 = T1 * s1
+    v2lab = dv
+    g2lab = 1 / sp.sqrt(1 - v2lab**2)
+    lhs_shock = T1 * (s2 * g2d * v2d - s1 * g1d * v1d) / (g1d * w1)
+    lhs_lab = T1 * (s2 * g2lab * (v1d - v2lab) - s1 * v1d) / w1
+    rhs_ratio = v1d * (s2 * g2d * v2d / (s1 * g1d * v1d) - 1)
+    if sp.simplify(lhs_shock - rhs_ratio) != 0:
+        raise ValueError("Theorem 2.2 shock-frame equivalence failed")
+    if sp.simplify((1 - v1d * v2d) - sp.Rational(2, 3)) != 0:
+        raise ValueError("Theorem 2.2 1 - v1*v2 = 2/3 failed")
+    if sp.simplify((v1d - v2lab) - v2d * (1 - v1d**2) / (1 - v1d * v2d)) != 0:
+        raise ValueError("Theorem 2.2 v1 - v2_lab identity failed")
+    if sp.simplify((1 - v2lab**2) - (1 - v1d**2) * (1 - v2d**2) / (1 - v1d * v2d) ** 2) != 0:
+        raise ValueError("Theorem 2.2 gamma_{2,lab} identity failed")
+    # For 0 < dv < 1, 1 - v1*v2 = 2/3 > 0 and 1/sqrt(3) < v1 < 1, so both fluxes are strictly positive
+    if sp.simplify((lhs_lab + v1d) ** 2 - (rhs_ratio + v1d) ** 2) != 0:
+        raise ValueError("Theorem 2.2 upstream-fluid rest-frame equivalence failed")
+    if not (float((g2lab * (v1d - v2lab)).subs(dv, 0.3)) > 0 and float((g2d * v2d / g1d).subs(dv, 0.3)) > 0):
+        raise ValueError("Theorem 2.2 upstream-fluid rest-frame sign check failed")
     ser_T = sp.series(v1d * (srat - 1), dv, 0, 6).removeO()
     exp_T = dv**3 / 9 + sp.sqrt(3) * dv**4 / 27 + 2 * dv**5 / 27
     if sp.simplify(ser_T - exp_T) != 0:
-        raise ValueError(f"T1*ds_flux/w1 series mismatch: {ser_T}")
+        raise ValueError(f"T1*ds_flux/(gamma1*w1) series mismatch: {ser_T}")
 
     # Theorem 3.1 scaling identities
     beta = sp.symbols("beta", positive=True)
@@ -415,6 +437,23 @@ def verify_hpc_shards(shards, proof_text):
             raise ValueError(f"Shard {idx} conservation failed: rel_E={rel_E}, max_Sx={max_Sx}")
         tc, Rs, a, vw, N = d["t_complete"], d["Rstar"], d["alpha"], d["vw"], d["N"]
         sb = be.solve_bubble(a, vw)
+        if sb["mode"] == "hybrid":
+            _, sol_a, w_plus, _, _, _ = be.integrate_deflag(vw, sb["vp"], a, max_step=0.0005)
+            w_b = w_plus * be.w_ratio(sb["vp"], be.CS)
+            xi_r, v_r, w_r = be.solve_rarefaction(vw, be.mu(vw, be.CS), w_b, max_step=0.0005)
+            va, wa = sol_a.y[0], w_plus * np.exp(sol_a.y[1])
+            if not (xi_r[-1] == vw and sol_a.t[0] == vw and v_r[-1] != va[0]):
+                raise ValueError(f"Shard {idx} hybrid wall discontinuity structure unexpected")
+            xi_cat = np.concatenate([xi_r, sol_a.t])
+            ord_m = np.argsort(xi_cat, kind="mergesort")
+            vw_idx = np.where(xi_cat[ord_m] == vw)[0]
+            if len(vw_idx) != 2 or ord_m[vw_idx[0]] != len(xi_r) - 1 or ord_m[vw_idx[1]] != len(xi_r):
+                raise ValueError(f"Shard {idx} mergesort failed to preserve duplicate xi=vw ordering")
+            ir = xi_r**2 * w_r * (v_r**2 / (1.0 - v_r**2))
+            ia = sol_a.t**2 * wa * (va**2 / (1.0 - va**2))
+            kap_sep = (4.0 / (a * vw**3)) * float(np.trapezoid(ir, xi_r) + np.trapezoid(ia, sol_a.t))
+            if abs(sb["kappa_xi"] - kap_sep) > 1e-13:
+                raise ValueError(f"Shard {idx} hybrid kappa_xi differs from separate segments: {sb['kappa_xi']} vs {kap_sep}")
         post = t >= tc
         tp = t[post]
         Kp = (K / E)[post]
