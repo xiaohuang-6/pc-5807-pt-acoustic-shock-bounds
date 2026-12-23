@@ -10,8 +10,11 @@ Checks:
   4. Peano-kernel and global non-existence checks for the free-offset power-law
      fit (Theorem 3.3), both fixed-K0 and free-K0.
   5. Exact single-bubble bag-EoS solver (src/bag_espinosa.py) vs. all 18/18 rows
-     of arXiv:2409.03651 App. B tab:kappas (including the factor-of-10 erratum
-     at alpha=0.05, vw=0.76) and all 8 PC-5807 HPC points.
+     of arXiv:2409.03651 App. B Table 3 (tab:kappas, including the factor-of-10
+     erratum at alpha=0.05, vw=0.76) and all 8 PC-5807 HPC points, plus
+     regression checks for Theorem 1.2 c(u_max^2) (|u|=u_max=2, u^2=4) and the
+     Table 3 (tab:kappas) reference across proof.md, README.md, and
+     candidate.json.
   6. Full forensic audit of all 8 completed HPC shards (conservation, bubble
      identity, 6 solver/design findings, harmonic-cleaned b_42, zero-free-param
      b_dyn(C_6, xi_L), GW efficiency collapse).
@@ -330,6 +333,81 @@ def verify_arb_bounds(proof_text):
     return checks
 
 
+def verify_theorem12_umax_squared(proof_text, readme_text, candidate_text):
+    """Regression check for Theorem 1.2: c(u_max^2) holds (and c(u_max) fails) at |u|=u_max=2."""
+    if "c(u_{\\max})" in proof_text:
+        raise ValueError("proof.md still contains c(u_{\\max}) instead of c(u_{\\max}^2)")
+    if proof_text.count("c(u_{\\max}^2)") < 4:
+        raise ValueError("proof.md missing expected c(u_{\\max}^2) occurrences in Theorem 1.2")
+    if "M = u_{\\max}^2" not in proof_text:
+        raise ValueError("proof.md missing M = u_{\\max}^2 note for Theorem 1.2 numerical bounds")
+    if "c(u_{\\max})" in readme_text or "c(u_{\\max}^2)" not in readme_text:
+        raise ValueError("README.md Theorem 1.2 bound must use c(u_{\\max}^2), not c(u_{\\max})")
+    if "c(u_max)" in candidate_text or "c(u_max^2)" not in candidate_text:
+        raise ValueError("candidate.json Theorem 1.2 bound must use c(u_max^2), not c(u_max)")
+
+    def c_arb(x):
+        return arb(3) / 4 - (arb(1) + x).log() / (2 * (arb(1) + arb(4) * x / 3).log())
+
+    # Uniform broken-phase state (e=1) with |u| = u_max = 2 (u^2 = 4)
+    u_max = arb(2)
+    u2 = u_max * u_max
+    E = arb(1) + arb(4) * u2 / 3
+    S = (arb(1) + u2).sqrt()
+    K = arb(1) - arb(1) / E
+    ratio = S / (E ** (arb(3) / 4))
+    phi4 = S / (E ** (arb(3) / 4))
+    c_u = c_arb(u_max)
+    c_u2 = c_arb(u2)
+    rhs_phi_c2 = (arb(1) + arb(4) * u2 / 3) ** (-c_u)
+    rhs_phi_c4 = (arb(1) + arb(4) * u2 / 3) ** (-c_u2)
+    ub_K_c2 = arb(1) - ratio ** (arb(1) / c_u)
+    ub_K_c4 = arb(1) - ratio ** (arb(1) / c_u2)
+    ub_K_uncond = arb(1) - ratio ** 4
+    inv_c4_hi = arb("3.1843757")
+    ub_K_c4_hi = arb(1) - ratio ** inv_c4_hi
+
+    if not ((K - arb(16) / 19).contains(0) and abs(K - arb(16) / 19) < arb("1e-55")):
+        raise ValueError(f"Unexpected K at u^2=4: {K}")
+    if not ((phi4 - rhs_phi_c4).contains(0) and abs(phi4 - rhs_phi_c4) < arb("1e-55")):
+        raise ValueError(f"c(u_max^2)=c(4) failed equality for phi(4): {phi4} vs {rhs_phi_c4}")
+    if not ((K - ub_K_c4).contains(0) and abs(K - ub_K_c4) < arb("1e-55")):
+        raise ValueError(f"c(u_max^2)=c(4) failed equality for K: {K} vs {ub_K_c4}")
+    if not (K.upper() <= ub_K_c4_hi.lower()):
+        raise ValueError(f"Outward-rounded 1/c(4) bound failed: {K} > {ub_K_c4_hi}")
+    if not (phi4.lower() > rhs_phi_c2.upper()):
+        raise ValueError(f"Expected c(u_max)=c(2) to fail for phi(4): {phi4} <= {rhs_phi_c2}")
+    if not (K.lower() > ub_K_c2.upper()):
+        raise ValueError(f"Expected c(u_max)=c(2) to fail for K: {K} <= {ub_K_c2}")
+    if not (K.upper() <= ub_K_uncond.lower()):
+        raise ValueError(f"Unconditional c=1/4 bound failed at u^2=4: {K} > {ub_K_uncond}")
+    for u_val in [arb(1) / 5, arb(1) / 2, arb(1), arb(3) / 2]:
+        xv = u_val * u_val
+        phiv = (arb(1) + xv).sqrt() / ((arb(1) + arb(4) * xv / 3) ** (arb(3) / 4))
+        rhsv = (arb(1) + arb(4) * xv / 3) ** (-c_u2)
+        if not (phiv.upper() < rhsv.lower()):
+            raise ValueError(f"c(4) upper bound failed at u={u_val}: {phiv} >= {rhsv}")
+    return True
+
+
+def verify_tab_kappas_ref(proof_text, readme_text, candidate_text):
+    """Regression check: arXiv:2409.03651 tab:kappas is Table 3 (App. B), not Table 2 (Sec. 4.1)."""
+    if "Table 2" in proof_text:
+        raise ValueError("proof.md still references Table 2 instead of Table 3 for tab:kappas")
+    if "Table 3 Erratum" not in proof_text or "Table 3 (`tab:kappas`)" not in proof_text:
+        raise ValueError("proof.md missing Table 3 (tab:kappas) reference")
+    if "Table 2" in readme_text or "Table 3 (`tab:kappas`)" not in readme_text:
+        raise ValueError("README.md must reference Table 3 (`tab:kappas`), not Table 2")
+    cand = json.loads(candidate_text)
+    loc = cand["errata_found"][0]["location"]
+    if "Table 2" in loc or "Table 3" not in loc or "tab:kappas" not in loc:
+        raise ValueError(f"candidate.json errata location must cite Table 3 (tab:kappas), got: {loc}")
+    p4 = cand["proved_results"][3]
+    if "Table 2" in p4 or "Table 3 (tab:kappas)" not in p4:
+        raise ValueError(f"candidate.json proved_results[3] must cite Table 3 (tab:kappas), got: {p4}")
+    return True
+
+
 def check_nonexistence_certificate(g_vals, us, free_k0=False):
     """Production test for Theorem 3.3: assert R^2_+(x) < R^2_+(0^+) across x > 0."""
     xs = [1e-3, 1e-2, 0.1, 0.5, 2.0, 10.0, 100.0]
@@ -634,7 +712,7 @@ def load_package_texts(base_dir):
     return fmap
 
 
-def run_tamper_tests(shards, hydro1d, followup3d, proof_text, fmap):
+def run_tamper_tests(shards, hydro1d, followup3d, proof_text, readme_text, candidate_text, fmap):
     """Every test mutates real data/artifact and routes through the production verifier."""
     results = []
 
@@ -728,11 +806,21 @@ def run_tamper_tests(shards, hydro1d, followup3d, proof_text, fmap):
     fm_bad4["README.md"] = fm_bad4["README.md"] + b"\n" + fake_addr + b"\n"
     expect_fail("privacy_email_injection", lambda: verify_hygiene_and_privacy(fm_bad4))
 
+    # 18. Theorem 1.2 regression: reverting c(u_max^2) -> c(u_max) in proof.md
+    bad_proof3 = proof_text.replace("c(u_{\\max}^2)", "c(u_{\\max})", 1)
+    expect_fail("theorem12_c_umax_regression", lambda: verify_theorem12_umax_squared(bad_proof3, readme_text, candidate_text))
+
+    # 19. Table 3 regression: reverting Table 3 -> Table 2 in proof.md
+    bad_proof4 = proof_text.replace("Table 3 Erratum", "Table 2 Erratum", 1)
+    expect_fail("tab_kappas_table2_regression", lambda: verify_tab_kappas_ref(bad_proof4, readme_text, candidate_text))
+
     return results
 
 
 def main():
     proof_text = open(os.path.join(ROOT, "proof.md"), "r", encoding="utf-8").read()
+    readme_text = open(os.path.join(ROOT, "README.md"), "r", encoding="utf-8").read()
+    candidate_text = open(os.path.join(ROOT, "candidate.json"), "r", encoding="utf-8").read()
     total_raw, total_gz = verify_manifest(ROOT, EXPECTED_GZ_SHA, EXPECTED_RAW_SHA, EXPECTED_PLAIN_SHA)
     print(f"[PASS] manifest: 8 HPC shards raw={total_raw}B gz={total_gz}B + followup3d + hydro1d + src verified")
 
@@ -742,11 +830,17 @@ def main():
     arb_checks = verify_arb_bounds(proof_text)
     print(f"[PASS] arb_outward_rounding: {len(arb_checks)} interval bounds verified against proof.md")
 
+    verify_theorem12_umax_squared(proof_text, readme_text, candidate_text)
+    print("[PASS] theorem12_umax_sq: c(u_max^2) verified across proof/README/candidate; |u|=2 (u^2=4) holds at c(4), fails at c(2)")
+
     verify_peano_and_nonexistence()
     print("[PASS] nonexistence_certificates: Peano kernel & global escape verified (fixed-K0 & free-K0)")
 
     verify_tab_kappas(TAB_KAPPAS_2409)
     print("[PASS] tab_kappas_2409: 18/18 rows verified (<=0.33% on kappa_xi) + (0.05,0.76) 10x typo confirmed")
+
+    verify_tab_kappas_ref(proof_text, readme_text, candidate_text)
+    print("[PASS] tab_kappas_ref: Table 3 (tab:kappas) verified across proof/README/candidate (no Table 2)")
 
     shards = [json.loads(gzip.decompress(open(os.path.join(ROOT, f"data/results_{i}.json.gz"), "rb").read())) for i in range(8)]
     summary = verify_hpc_shards(shards, proof_text)
@@ -766,7 +860,7 @@ def main():
     nf = verify_hygiene_and_privacy(fmap)
     print(f"[PASS] hygiene_and_privacy: {nf} entries scanned (incl. decompressed .json.gz & verify.py)")
 
-    tampers = run_tamper_tests(shards, hydro1d, followup3d, proof_text, fmap)
+    tampers = run_tamper_tests(shards, hydro1d, followup3d, proof_text, readme_text, candidate_text, fmap)
     print(f"[PASS] tamper_tests: {len(tampers)}/{len(tampers)} non-tautological mutations rejected")
     for name, ok, _ in tampers:
         print(f"  - {name}: rejected={ok}")

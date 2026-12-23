@@ -7,15 +7,15 @@
   "result_type": "partial_result",
   "honest_scope": "Does not prove a closed-form first-principles value for the universal 3D nonlinear relativistic turbulent dissipation constant C_sh or unrestricted long-time asymptotic decay exponent b_inf for coupled acoustic-vortical 3D cosmological turbulence; proves exact conservation, entropy-kinetic upper bounds, linear acoustic invariant and box-mode spectrum, exact 1+1D relativistic steepening and Rankine-Hugoniot entropy law, exact sawtooth benchmarks, exact scale-coupled power-law dichotomy, exact finite-time fixed-offset projection exponent, global non-existence of finite free-offset minimizers for convex -ln(K/K0), exact Fisher condition numbers, and verifies against all 8 HPC shards plus 13 1D and 16 3D follow-up runs.",
   "proved_results": [
-    "Theorem 1: Exact broken-phase conservation, non-perturbative entropy-kinetic upper bound K(t) <= 1 - (S(t)/<E>^{3/4})^{1/c(u_max)} (unconditionally 1/c = 4), and exact linear acoustic invariant E_ac with discrete 2*c_s*|k| box-mode spectrum (b = 0).",
+    "Theorem 1: Exact broken-phase conservation, non-perturbative entropy-kinetic upper bound K(t) <= 1 - (S(t)/<E>^{3/4})^{1/c(u_max^2)} (unconditionally 1/c = 4), and exact linear acoustic invariant E_ac with discrete 2*c_s*|k| box-mode spectrum (b = 0).",
     "Theorem 2: Exact 1+1D relativistic simple-wave steepening d(lambda_+)/dv|_{v=0} = 2/3 (4/7 of non-relativistic gamma=4/3 value 7/6), exact Taub/Rankine-Hugoniot entropy jump T_1(s_2*gamma_2*v_2 - s_1*gamma_1*v_1)/(gamma_1*w_1) = (1/9)*dv^3 + (sqrt(3)/27)*dv^4 + (2/27)*dv^5 + O(dv^6), exact sawtooth constants C_1D=4 (12*zeta(3)/pi^3 in xi_L), C_stand=2*sqrt(2), and uncorrelated 6-wave toy benchmark C_6^(xi_L) = 2*sqrt(6)*zeta(3)/pi^3.",
     "Theorem 3: Exact power-law dichotomy b = 2*(1-lambda) and dt0 = b*xi_{L,0}/(C_sh*sqrt(K_0)) (reproducing the scaling relations between b [zeta], lambda, and beta previously derived by Dahl et al., PRD 106, 063511 (2022) and PRD 110, 103512 (2024)), exact fixed-offset projection exponent b_eff(r,x;b_inf) and b_inf-independent weak-transition scaling, global non-existence of finite free-offset minimizers for convex -ln(K/K0) (fixed and free K_0), exact small-x Fisher condition numbers 1280/(3*x^2) and 240/x^2, and harmonic-oscillation bias bound.",
-    "Proposition 4: Exact bag-EoS single-bubble classification (shards 5 and 7 are hybrids, not detonations), 18/18 validation of arXiv:2409.03651 tab:kappas plus factor-of-10 erratum at (0.05,0.76), complete 8-shard forensic audit quantifying 6 solver/design findings, zero-free-param b_dyn match to +3.7%/+6.2%/+8.8% on nonlinear vw=0.78 shards, GW efficiency collapse by xi_L, 13 1D shock convergence runs, and 16 instrumented 3D multi-bubble follow-up runs."
+    "Proposition 4: Exact bag-EoS single-bubble classification (shards 5 and 7 are hybrids, not detonations), 18/18 validation of arXiv:2409.03651 App. B Table 3 (tab:kappas) plus factor-of-10 erratum at (0.05,0.76), complete 8-shard forensic audit quantifying 6 solver/design findings, zero-free-param b_dyn match to +3.7%/+6.2%/+8.8% on nonlinear vw=0.78 shards, GW efficiency collapse by xi_L, 13 1D shock convergence runs, and 16 instrumented 3D multi-bubble follow-up runs."
   ],
   "errata_found": [
     {
       "source": "arXiv:2409.03651",
-      "location": "app.tex line 197 (Table 2, tab:kappas), row alpha=0.05, vw=0.76",
+      "location": "app.tex line 197 (Table 3, tab:kappas), row alpha=0.05, vw=0.76",
       "printed": "K_xi = 7.40e-2",
       "corrected": "K_xi = 7.398e-3 (from kappa_xi = 0.155: 0.155 * 0.05 / 1.05 = 7.381e-3; bag_espinosa.py gives 7.3980e-3 at max_step=0.0005 and 7.3979e-3 at max_step=0.0001)"
     }
@@ -45,7 +45,7 @@
   },
   "verification": {
     "command": "sh verify.sh",
-    "tamper_tests": 17,
+    "tamper_tests": 19,
     "deterministic": true
   }
 }
